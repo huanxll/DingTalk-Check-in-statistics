@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>统计</title>
+<style>
+  :root{
+    --bg:#F2F3F5; --card:#FFFFFF; --t1:#1A1A1A; --t2:#8B8B8B; --t3:#C9C9C9;
+    --blue:#3370FF; --orange:#FF8F1F; --line:#F0F0F2;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--t1);}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Helvetica Neue",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased; -webkit-user-select:none; user-select:none;
+    overscroll-behavior:none;
+  }
+  .app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+  /* ---------- 顶部导航 ---------- */
+  .nav{
+    height:52px;display:flex;align-items:center;background:#fff;
+    position:sticky;top:0;z-index:10;
+  }
+  .nav h1{
+    flex:1;margin:0;text-align:center;font-size:18px;font-weight:600;letter-spacing:.6px;color:#111;
+  }
+  .nav-btn{
+    width:46px;height:46px;border:0;background:none;padding:0;color:#111;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .nav-btn:active{opacity:.5;}
+  .nav-btn svg{width:24px;height:24px;}
+
+  /* ---------- 内容 ---------- */
+  .content{flex:1;padding:16px 16px 0;padding-bottom:74px;}
+  .card{
+    background:var(--card);border-radius:16px;padding:16px 16px 0;
+    box-shadow:0 1px 3px rgba(20,30,60,.03);
+  }
+
+  .card-head{display:flex;align-items:flex-start;gap:10px;}
+  .avatar{
+    width:34px;height:34px;border-radius:9px;flex:0 0 auto;margin-top:2px;
+    background:linear-gradient(180deg,#5A8DFF,#3370FF);
+    color:#fff;font-size:10px;font-weight:600;line-height:1.15;
+    display:flex;align-items:center;justify-content:center;text-align:center;letter-spacing:.5px;
+  }
+  .who{flex:1;min-width:0;}
+  .name{font-size:16.5px;font-weight:600;line-height:1.25;letter-spacing:.2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .shift{font-size:12.5px;color:#333;margin-top:3px;}
+  .shift em{font-style:normal;color:#3370FF;}
+
+  .seg{
+    display:flex;align-items:center;height:32px;padding:2px;flex:0 0 auto;margin-top:2px;
+    background:#F5F6F8;border:1px solid #F0F1F4;border-radius:16px;
+  }
+  .seg button{
+    width:30px;height:26px;padding:0;border:0;background:none;border-radius:13px;
+    font-family:inherit;font-size:14px;color:#3A3A3A;line-height:1;
+  }
+  .seg button + button{box-shadow:inset 1px 0 0 #E4E5E8;}
+  .seg button.on{background:#fff;color:#111;font-weight:500;box-shadow:0 2px 6px rgba(0,0,0,.12);}
+  .seg button:active{opacity:.6;}
+
+  .line{height:1px;background:var(--line);margin:14px -16px 0;}
+
+  /* ---------- 年月 ---------- */
+  .ym{display:flex;align-items:center;gap:10px;padding:14px 0 0;}
+  .ym .year{font-size:15px;font-weight:600;letter-spacing:.6px;}
+  .ym .vline{width:1px;height:14px;background:#E1E3E6;}
+  .ym .cur{font-size:17px;font-weight:600;letter-spacing:.3px;}
+
+  .months{
+    display:flex;overflow-x:auto;margin:8px -16px 0;padding:4px 0 6px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  }
+  .months::-webkit-scrollbar{display:none;}
+  .m{
+    flex:0 0 auto;width:calc(100% / 6);height:34px;border:0;background:none;padding:0;
+    font-family:inherit;font-size:15px;color:#1A1A1A;font-variant-numeric:tabular-nums;
+    white-space:nowrap;display:flex;align-items:center;justify-content:center;
+  }
+  .m b{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:32px;height:32px;padding:0 3px;border-radius:16px;
+    box-sizing:border-box;white-space:nowrap;letter-spacing:0;
+    font-weight:400;transition:background .15s ease,color .15s ease;
+  }
+  .m.on b{
+    background:var(--blue);color:#fff;font-weight:500;font-size:12.5px;
+    width:32px;min-width:32px;padding:0;flex:0 0 auto;
+  }
+  .m:active b{background:#EDEFF4;}
+  .m.on:active b{background:var(--blue);}
+
+  /* ---------- 指标网格 ---------- */
+  .grid{
+    display:grid;grid-template-columns:repeat(3,1fr);
+    row-gap:28px;padding:24px 0 2px;text-align:center;
+  }
+  .cell{position:relative;min-height:52px;}
+  .num{
+    font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.4px;
+    font-variant-numeric:tabular-nums;color:var(--t1);
+  }
+  .num.zero{color:var(--t3);font-weight:500;}
+  .num.warn{color:var(--orange);}
+  .lb{font-size:13px;color:var(--t2);margin-top:3px;letter-spacing:.2px;}
+  .cell:active .num:not(.zero){opacity:.55;}
+  .cell:active .num.zero{color:#9C9C9C;}
+
+  .num input{
+    width:100%;max-width:104px;margin:0 auto;display:block;
+    border:0;border-bottom:1.5px solid var(--blue);border-radius:0;outline:none;
+    background:none;font-family:inherit;text-align:center;padding:0 0 2px;
+    color:var(--t1);font-size:26px;font-weight:600;letter-spacing:-.4px;
+    line-height:1.1;font-variant-numeric:tabular-nums;
+  }
+  .name input{
+    width:100%;border:0;border-bottom:1.5px solid #D8DCE6;border-radius:0;outline:none;
+    background:none;font-family:inherit;text-align:left;padding:0 0 2px;
+    color:var(--t1);font-size:16.5px;font-weight:600;
+  }
+  .name input:focus{border-bottom-color:var(--blue);}
+
+  /* ---------- 底部 ---------- */
+  .asof{font-size:12.5px;color:var(--t2);padding:24px 0 16px;letter-spacing:.1px;}
+  .divider{height:1px;background:var(--line);margin:0 -16px;}
+  .detail{
+    display:block;width:100%;border:0;background:none;padding:17px 0;
+    font-family:inherit;font-size:15px;color:#1A1A1A;letter-spacing:.3px;
+  }
+  .detail:active{opacity:.5;}
+
+  /* ---------- 底部标签栏 ---------- */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    display:flex;background:#fff;border-top:1px solid var(--line);
+    height:calc(54px + env(safe-area-inset-bottom));
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .tabbar-in{display:flex;width:100%;max-width:560px;margin:0 auto;}
+  .tab{
+    flex:1;border:0;background:none;padding:0;font-family:inherit;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    color:#8B8B8B;font-size:11px;letter-spacing:.2px;
+  }
+  .tab svg{width:23px;height:23px;}
+  .tab.on{color:#111;}
+  .tab:active{opacity:.5;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="nav">
+    <button class="nav-btn" id="back" aria-label="返回">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 4.5 7.5 12 15 19.5"/>
+      </svg>
+    </button>
+    <h1>统计</h1>
+    <button class="nav-btn" id="search" aria-label="搜索">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+        <circle cx="11" cy="11" r="6.6"/>
+        <path d="M16.1 16.1 20.5 20.5"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="content">
+    <section class="card">
+      <div class="card-head">
+        <div class="avatar" id="ava">张三</div>
+        <div class="who">
+          <div class="name" id="nameBox">张三</div>
+          <div class="shift">班次<em>（查看规则）</em></div>
+        </div>
+        <div class="seg" id="seg">
+          <button type="button" data-mode="日">日</button>
+          <button type="button" data-mode="周">周</button>
+          <button type="button" data-mode="月" class="on">月</button>
+        </div>
+      </div>
+
+      <div class="line"></div>
+
+      <div class="ym">
+        <span class="year" id="yearTxt">2026</span>
+        <i class="vline"></i>
+        <span class="cur" id="curTxt">12月</span>
+      </div>
+
+      <div class="months" id="months"></div>
+
+      <div class="line"></div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="asof" id="asof">统计截至 2026-12-25 11:51</div>
+
+      <div class="divider"></div>
+      <button class="detail" type="button">查看详情</button>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <div class="tabbar-in">
+      <button class="tab" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M12 21.2s6.8-6.1 6.8-11.2A6.8 6.8 0 0 0 5.2 10c0 5.1 6.8 11.2 6.8 11.2Z"/>
+          <circle cx="12" cy="9.9" r="2.35"/>
+        </svg>
+        <span>打卡</span>
+      </button>
+      <button class="tab on" type="button">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" fill="currentColor"/>
+          <path d="M12 12V3a9 9 0 0 0-9 9h9Z" fill="#fff"/>
+        </svg>
+        <span>统计</span>
+      </button>
+      <button class="tab" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3.1"/>
+          <path d="M19.4 14.9a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.47V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1.05-1.46 1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.47-.97H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.46-1.05 1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.6 1.6 0 0 0 1.77.32H9a1.6 1.6 0 0 0 .97-1.47V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 .97 1.46 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.6 1.6 0 0 0-.32 1.77V9a1.6 1.6 0 0 0 1.47.97H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.47.96Z"/>
+        </svg>
+        <span>设置</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var LS_KEY = "ding_stat_page_v2";
+
+  var FIELDS = [
+    { k:"avg",     lb:"平均工时", dec:true },
+    { k:"days",    lb:"出勤天数" },
+    { k:"shifts",  lb:"出勤班次" },
+    { k:"rest",    lb:"休息天数" },
+    { k:"late",    lb:"迟到",   warn:true },
+    { k:"early",   lb:"早退",   warn:true },
+    { k:"missing", lb:"缺卡",   warn:true },
+    { k:"absent",  lb:"旷工",   warn:true },
+    { k:"field",   lb:"外勤" },
+    { k:"ot",      lb:"加班" },
+    { k:"appeal",  lb:"补卡申请" }
+  ];
+
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  function stamp(){
+    var d = new Date();
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "
+         + pad(d.getHours())+":"+pad(d.getMinutes());
+  }
+  function esc(t){
+    return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function blank(){
+    var o = {};
+    FIELDS.forEach(function(f){ o[f.k] = 0; });
+    return o;
+  }
+
+  function seedData(year, month){
+    var d = {}, k = year+"-"+pad(month);
+    d["月|"+k] = { avg:8.2, days:21, shifts:1, rest:6, late:1, early:0,
+                   missing:0, absent:0, field:0, ot:3.5, appeal:0 };
+    d["周|"+k] = { avg:8.4, days:5,  shifts:1, rest:2, late:0, early:0,
+                   missing:0, absent:0, field:0, ot:1.5, appeal:0 };
+    d["日|"+k] = { avg:8.6, days:1,  shifts:1, rest:0, late:0, early:0,
+                   missing:0, absent:0, field:0, ot:0.5, appeal:0 };
+    return d;
+  }
+
+  var now = new Date();
+  var state = {
+    user: "张三",
+    year: now.getFullYear(),
+    month: now.getMonth()+1,
+    mode: "月",
+    asof: stamp(),
+    data: seedData(now.getFullYear(), now.getMonth()+1)
+  };
+
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var o = JSON.parse(raw);
+      if(o && typeof o === "object"){
+        if(typeof o.user === "string" && o.user) state.user = o.user;
+        if(o.year) state.year = o.year;
+        if(o.month) state.month = o.month;
+        if(o.mode==="日"||o.mode==="周"||o.mode==="月") state.mode = o.mode;
+        if(o.data && typeof o.data === "object") state.data = o.data;
+      }
+    }
+  }catch(e){}
+
+  function save(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  function ymKey(){ return state.mode + "|" + state.year + "-" + pad(state.month); }
+
+  function values(){
+    var key = ymKey();
+    if(!state.data[key]) state.data[key] = blank();
+    var v = state.data[key];
+    FIELDS.forEach(function(f){
+      if(typeof v[f.k] !== "number" || !isFinite(v[f.k])) v[f.k] = 0;
+    });
+    return v;
+  }
+
+  function fmt(v, dec){
+    if(!isFinite(v)) v = 0;
+    if(dec){
+      var s = (Math.round(v*100)/100).toFixed(2);
+      return s.replace(/\.?0+$/,"") || "0";
+    }
+    return String(Math.round(v));
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ================= 渲染 ================= */
+  function renderHeader(){
+    $("ava").textContent = (state.user || "打卡").slice(-2);
+    $("nameBox").innerHTML = esc(state.user);
+    $("yearTxt").textContent = state.year;
+    $("curTxt").textContent = state.month + "月";
+    Array.prototype.forEach.call($("seg").children, function(b){
+      b.classList.toggle("on", b.getAttribute("data-mode") === state.mode);
+    });
+  }
+
+  function renderMonths(){
+    var html = "";
+    for(var m = 1; m <= 12; m++){
+      html += '<button class="m'+(m===state.month?' on':'')+'" type="button" data-m="'+m+'">'
+            + '<b>'+m+'月</b></button>';
+    }
+    var box = $("months");
+    box.innerHTML = html;
+    var on = box.querySelector(".m.on");
+    if(on){
+      box.scrollLeft = Math.max(0, on.offsetLeft - box.clientWidth/2 + on.offsetWidth/2);
+    }
+  }
+
+  function renderGrid(){
+    var v = values();
+    $("grid").innerHTML = FIELDS.map(function(f){
+      var n = Number(v[f.k]) || 0;
+      var cls = "num" + (n === 0 ? " zero" : (f.warn ? " warn" : ""));
+      return '<div class="cell" data-k="'+f.k+'">'
+           +   '<div class="'+cls+'">'+esc(fmt(n, f.dec))+'</div>'
+           +   '<div class="lb">'+f.lb+'</div>'
+           + '</div>';
+    }).join("");
+  }
+
+  function renderAsof(){
+    $("asof").textContent = "统计截至 " + state.asof;
+  }
+
+  function render(){
+    renderHeader();
+    renderMonths();
+    renderGrid();
+    renderAsof();
+  }
+
+  /* ================= 就地编辑 ================= */
+  var editing = null;
+
+  function fieldOf(key){
+    for(var i=0;i<FIELDS.length;i++){ if(FIELDS[i].k===key) return FIELDS[i]; }
+    return null;
+  }
+
+  function commit(){
+    if(!editing) return;
+    var ed = editing, val = ed.input.value, changed = false;
+    if(ed.type === "num"){
+      var f = fieldOf(ed.key);
+      var n = parseFloat(String(val).replace(/[^\d.\-]/g, ""));
+      if(isFinite(n) && n >= 0){
+        var v = values();
+        v[ed.key] = (f && f.dec) ? Math.round(n*100)/100 : Math.round(n);
+        changed = true;
+      }
+    } else if(ed.type === "name"){
+      var nm = String(val).trim().slice(0, 12);
+      if(nm){ state.user = nm; changed = true; }
+    }
+    editing = null;
+    if(changed) save();
+    render();
+  }
+
+  function cancel(){
+    if(!editing) return;
+    editing = null;
+    render();
+  }
+
+  function bindKeys(inp){
+    inp.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); inp.blur(); }
+      else if(e.key === "Escape"){ e.preventDefault(); cancel(); }
+    });
+    inp.addEventListener("blur", function(){
+      setTimeout(function(){ if(editing && editing.input === inp) commit(); }, 40);
+    });
+  }
+
+  function startEditNum(cell){
+    var key = cell.getAttribute("data-k");
+    var box = cell.querySelector(".num");
+    if(!box) return;
+    var f = fieldOf(key);
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.setAttribute("inputmode", (f && f.dec) ? "decimal" : "numeric");
+    inp.setAttribute("enterkeyhint", "done");
+    inp.value = fmt(values()[key] || 0, f && f.dec);
+    box.className = "num";
+    box.innerHTML = "";
+    box.appendChild(inp);
+    editing = { type:"num", key:key, input:inp };
+    inp.focus();
+    inp.select();
+    bindKeys(inp);
+  }
+
+  function startEditName(){
+    var box = $("nameBox");
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.value = state.user;
+    inp.setAttribute("maxlength", "12");
+    box.innerHTML = "";
+    box.appendChild(inp);
+    editing = { type:"name", key:"user", input:inp };
+    inp.focus();
+    inp.select();
+    bindKeys(inp);
+  }
+
+  /* ================= 交互 ================= */
+  $("grid").addEventListener("click", function(e){
+    var cell = e.target;
+    while(cell && cell !== this && !(cell.classList && cell.classList.contains("cell"))) cell = cell.parentNode;
+    if(!cell || cell === this) return;
+    if(editing){
+      var k = cell.getAttribute("data-k");
+      if(editing.type === "num" && editing.key === k) return;
+      commit();
+      var again = document.querySelector('.cell[data-k="' + k + '"]');
+      if(again) startEditNum(again);
+      return;
+    }
+    startEditNum(cell);
+  });
+
+  $("nameBox").addEventListener("click", function(e){
+    if(e.target.tagName === "INPUT") return;
+    if(editing){ commit(); return; }
+    startEditName();
+  });
+
+  $("seg").addEventListener("click", function(e){
+    var b = e.target;
+    if(!b || b.tagName !== "BUTTON") return;
+    if(editing) commit();
+    state.mode = b.getAttribute("data-mode");
+    save();
+    render();
+  });
+
+  $("months").addEventListener("click", function(e){
+    var b = e.target;
+    while(b && b !== this && !(b.classList && b.classList.contains("m"))) b = b.parentNode;
+    if(!b || b === this) return;
+    if(editing) commit();
+    state.month = parseInt(b.getAttribute("data-m"), 10);
+    save();
+    render();
+  });
+
+  $("back").addEventListener("click", function(){});
+  $("search").addEventListener("click", function(){});
+
+  // 返回键：编辑中就退出编辑，否则退出应用
+  window.__closeSheet = function(){
+    if(editing){ cancel(); return true; }
+    return false;
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
